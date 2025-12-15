@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Gran Expedición Digital: Pasaporte al Saber</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%232563eb'/><path d='M50 10 L60 40 L90 50 L60 60 L50 90 L40 60 L10 50 L40 40 Z' fill='%23fbbf24' stroke='white' stroke-width='2'/><circle cx='50' cy='50' r='10' fill='white'/></svg>" type="image/svg+xml">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600&family=Montserrat:wght@400;700;900&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Fredoka', 'sans-serif'],
+                        passport: ['Montserrat', 'sans-serif'],
+                        typewriter: ['"Courier Prime"', 'monospace'],
+                    },
+                    colors: { 'paper': '#fdfbf7' },
+                    animation: { 'bounce-slow': 'bounce 3s infinite', 'fade-in': 'fadeIn 0.5s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-attachment: fixed;
+            transition: background-color 0.5s ease;
+        }
+        .text-outline { text-shadow: 2px 2px 0px #000; }
+        .section-card { display: none; opacity: 0; transform: scale(0.98) translateY(10px); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .section-card.active { display: block; opacity: 1; transform: scale(1) translateY(0); }
+
+        /* Navegación */
+        .nav-container { -ms-overflow-style: none; scrollbar-width: none; }
+        .nav-container::-webkit-scrollbar { display: none; }
+        .nav-btn { transition: all 0.2s; white-space: nowrap; font-weight: 700; background: rgba(255,255,255,0.9); color: #475569; border: 2px solid #e2e8f0; }
+        .nav-btn.active { background: #0f172a; color: #fbbf24; border-color: #0f172a; }
+        .next-btn { color: white; padding: 1rem 2rem; border-radius: 9999px; font-weight: 800; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0, 0.3); transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* Estilos Base Pasaporte */
+        .passport-container {
+            font-family: 'Montserrat', sans-serif;
+            border: 4px solid #334155; border-radius: 16px; overflow: hidden; background-color: #fdfbf7; 
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); position: relative;
+            width: 100%; max-width: 900px; margin: 0 auto;
+        }
+        .passport-header { background-color: #1e293b; color: white; padding: 1.5rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid #fbbf24; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .passport-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg); font-size: 6rem; font-weight: 900; color: rgba(220, 38, 38, 0.08); pointer-events: none; white-space: nowrap; z-index: 0; width: 150%; text-align: center; border: 4px dashed rgba(220, 38, 38, 0.1); }
+        .passport-input { width: 100%; background: rgba(255,255,255,0.6); border: none; border-bottom: 2px dashed #94a3b8; font-family: 'Courier Prime', monospace; color: #0f172a; font-weight: 700; font-size: 1.1rem; padding: 8px 10px; z-index: 1; position: relative; }
+        .photo-upload-zone { aspect-ratio: 3/4; border: 3px dashed #94a3b8; border-radius: 8px; cursor: pointer; background-color: #f1f5f9; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+
+        /* Elementos UI */
+        .rubric-row.active .rubric-box { background-color: #ec4899; border-color: #ec4899; }
+        .modal-backdrop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-backdrop.open { display: flex; }
+        .modal-content { background: white; padding: 2rem; border-radius: 1rem; width: 90%; max-width: 400px; text-align: center; }
+        .toast-notification { position: fixed; bottom: 20px; right: 20px; background: white; border-left: 4px solid #22c55e; padding: 1rem; border-radius: 8px; transform: translateY(100px); opacity: 0; transition: all 0.5s; z-index: 100; display: flex; gap: 10px; }
+        .toast-notification.show { transform: translateY(0); opacity: 1; }
+        .theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; }
+        .theme-btn.active { transform: scale(1.2); border-color: white; box-shadow: 0 0 0 3px rgba(255,255,255,0.3); }
+        .stamp-approval { animation: stampIn 0.5s forwards; opacity: 0; transform: scale(2) rotate(15deg); }
+        @keyframes stampIn { to { opacity: 0.8; transform: scale(1) rotate(-15deg); } }
+
+        /* ================================================================= */
+        /* === MODO PDF / IMPRESIÓN: CENTRADO VERTICAL + ESCALADO 55% === */
+        /* ================================================================= */
+        @media print, body.generating-pdf {
+            @page {
+                size: letter portrait; 
+                margin: 0; 
+            }
+            
+            body { 
+                background: white !important; 
+                margin: 0 !important; 
+                padding: 0 !important; 
+                width: 100% !important; 
+                height: 100vh !important; 
+                overflow: hidden !important;
+                /* FLEXBOX PARA CENTRADO PERFECTO EN LA HOJA */
+                display: flex !important;
+                justify-content: center !important; 
+                align-items: center !important; 
+            }
+            
+            /* Ocultar interfaz */
+            body > *:not(main) { display: none !important; }
+            nav, header, footer, .section-card > *:not(#passport-visual-editor), .no-print, .toast-notification, .modal-backdrop { display: none !important; }
+            main, .section-card { 
+                margin: 0 !important; padding: 0 !important; display: flex !important; justify-content: center !important; align-items: center !important; background: transparent !important; box-shadow: none !important; width: 100% !important; height: 100% !important; position: static !important; 
+            }
+            
+            /* CONTENEDOR MAESTRO: TAMAÑO BASE AMPLIO PARA CALIDAD, ESCALADO VISUAL */
+            #passport-visual-editor { 
+                display: block !important; 
+                position: relative !important;
+                
+                width: 1000px !important; 
+                height: 650px !important;
+                
+                margin: auto !important; 
+                
+                border: 4px solid #334155 !important;
+                box-shadow: 0 0 0 1px rgba(0,0,0,0.1) !important; /* Borde sutil para recorte */
+                border-radius: 12px !important;
+                overflow: hidden !important;
+                background-color: white !important;
+                left: auto !important; top: auto !important;
+                
+                /* ESCALADO AL 55% (Un poco más que 50% para legibilidad perfecta) */
+                transform: scale(0.55) !important;
+                transform-origin: center center !important; 
+            }
+
+            /* Layout Normal */
+            .passport-body-content { 
+                padding: 20px 25px !important; 
+                gap: 20px !important; 
+                display: grid !important; 
+                grid-template-columns: 280px 1fr !important;
+                align-items: start !important;
+                height: calc(100% - 70px) !important;
+            }
+
+            .passport-body-content > div:first-child {
+                display: flex !important;
+                flex-direction: column !important;
+                border-right: 2px dashed #ccc !important;
+                padding-right: 20px !important;
+                height: 100% !important;
+            }
+
+            .passport-body-content > div:last-child {
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: flex-start !important;
+                gap: 15px !important;
+                height: 100% !important;
+            }
+            
+            /* Estilos internos */
+            .passport-header { padding: 15px 25px !important; height: 70px !important; background-color: #1e293b !important; color: white !important; display: flex !important; align-items: center !important; }
+            .passport-header h2 { font-size: 1.8rem !important; }
+            .passport-input { font-size: 1.1rem !important; padding: 5px 0 !important; background: transparent !important; border-bottom: 2px solid #ccc !important; margin-bottom: 10px !important; }
+            textarea.passport-input { height: auto !important; min-height: 80px !important; resize: none !important; line-height: 1.2 !important; overflow: hidden !important; }
+            .photo-upload-zone { width: 100% !important; height: 220px !important; margin-bottom: 20px !important; border: 2px dashed #999 !important; }
+            h3 { font-size: 1rem !important; margin-bottom: 5px !important; text-transform: uppercase !important; font-weight: 900 !important; }
+            .space-y-6 > * + * { margin-top: 20px !important; }
+            .space-y-4 > * + * { margin-top: 15px !important; }
+            #stamp-container { margin-top: auto !important; padding-bottom: 10px !important; }
+            #stamp-container .w-28 { width: 100px !important; height: 100px !important; }
+            #stamp-container span.text-3xl { font-size: 1.5rem !important; }
+        }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col font-sans transition-colors duration-500">
+
+    <div id="reset-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4 text-red-600"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">¿Reiniciar Misión?</h3>
+            <p class="text-gray-500 mb-6 text-sm">Se borrará todo tu progreso.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-100 rounded-lg font-bold">Cancelar</button>
+                <button onclick="confirmReset()" class="px-4 py-2 bg-red-600 text-white rounded-lg font-bold">Sí, Borrar</button>
+            </div>
+        </div>
+    </div>
+
+    <header id="main-header" class="text-white p-4 shadow-xl relative z-20 transition-all duration-500">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="bg-white/20 p-3 rounded-2xl backdrop-blur-sm shadow-lg border border-white/10"><i data-lucide="map" class="w-8 h-8 text-white"></i></div>
+                <div>
+                    <h1 class="text-xl md:text-3xl font-black uppercase drop-shadow-lg">Expedición Digital</h1>
+                    <p class="text-white text-xs font-bold uppercase tracking-widest mt-1 opacity-90">Pasaporte al Saber</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-center items-center gap-4">
+                <div class="bg-black/30 p-2 rounded-xl border border-white/20 backdrop-blur-md flex gap-2">
+                    <button onclick="setAppTheme('ocean')" class="theme-btn bg-cyan-500"><i data-lucide="waves" class="w-5 h-5"></i></button>
+                    <button onclick="setAppTheme('jungle')" class="theme-btn bg-lime-600"><i data-lucide="palmtree" class="w-5 h-5"></i></button>
+                    <button onclick="setAppTheme('space')" class="theme-btn bg-indigo-900"><i data-lucide="rocket" class="w-5 h-5"></i></button>
+                    <button onclick="setAppTheme('volcano')" class="theme-btn bg-red-600"><i data-lucide="flame" class="w-5 h-5"></i></button>
+                </div>
+                <div class="bg-black/20 px-4 py-2 rounded-xl border border-white/20 backdrop-blur-md flex gap-2">
+                    <span class="text-[10px] uppercase font-bold text-white">Nivel:</span>
+                    <span id="header-grade-display" class="font-bold text-white text-sm">3º Grado</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="bg-slate-900/5 backdrop-blur-md sticky top-0 z-50 border-b border-slate-300/30">
+        <div class="container mx-auto px-2 py-3">
+            <div class="nav-container flex justify-start md:justify-center space-x-2 overflow-x-auto pb-1 px-2">
+                <button onclick="navTo('intro')" id="btn-intro" class="nav-btn active px-4 py-2 rounded-xl flex items-center gap-2 text-sm"><i data-lucide="compass" class="w-4 h-4"></i> Inicio</button>
+                <button onclick="navTo('tarea')" id="btn-tarea" class="nav-btn px-4 py-2 rounded-xl flex items-center gap-2 text-sm"><i data-lucide="map-pin" class="w-4 h-4"></i> Misión</button>
+                <button onclick="navTo('proceso')" id="btn-proceso" class="nav-btn px-4 py-2 rounded-xl flex items-center gap-2 text-sm"><i data-lucide="footprints" class="w-4 h-4"></i> Ruta</button>
+                <button onclick="navTo('recursos')" id="btn-recursos" class="nav-btn px-4 py-2 rounded-xl flex items-center gap-2 text-sm"><i data-lucide="library" class="w-4 h-4"></i> Biblioteca</button>
+                <button onclick="navTo('evaluacion')" id="btn-evaluacion" class="nav-btn px-4 py-2 rounded-xl flex items-center gap-2 text-sm"><i data-lucide="check-circle" class="w-4 h-4"></i> Revisión</button>
+                <button onclick="navTo('pasaporte')" id="btn-pasaporte" class="nav-btn px-4 py-2 rounded-xl flex items-center gap-2 text-sm ml-2 bg-slate-800 text-white hover:text-yellow-400"><i data-lucide="book-open" class="w-4 h-4"></i> PASAPORTE</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8 flex-grow max-w-6xl">
+        
+        <section id="intro" class="section-card active bg-white p-10 rounded-3xl shadow-xl">
+            <div class="flex flex-col md:flex-row items-center gap-10">
+                <div class="md:w-3/5 space-y-6">
+                    <h2 class="text-4xl font-black text-slate-900">Tu aventura comienza hoy.</h2>
+                    <p id="intro-text" class="text-lg text-slate-600">Completa las misiones para obtener tu pasaporte.</p>
+                    
+                    <div class="bg-slate-50 p-6 rounded-3xl border-2 border-slate-200 space-y-5">
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-2">1. Identificación:</label>
+                            <input type="text" id="intro-name" oninput="syncName(this.value)" class="w-full border-2 border-slate-300 rounded-xl py-2 px-4" placeholder="Nombre completo...">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 font-bold mb-2">2. Nivel:</label>
+                            <select id="grade-select" onchange="updateGrade(this.value)" class="w-full border-2 border-slate-300 rounded-xl py-2 px-4">
+                                <option value="3º" selected>3º Grado</option>
+                                <option value="4º">4º Grado</option>
+                                <option value="5º">5º Grado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="navTo('tarea')" class="next-btn bg-blue-600">Comenzar Misión <i data-lucide="arrow-right"></i></button>
+                </div>
+                 <div class="md:w-2/5"><img src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80" class="rounded-3xl shadow-2xl rotate-2"></div>
+            </div>
+        </section>
+
+        <section id="tarea" class="section-card bg-white p-8 rounded-3xl shadow-xl border-t-8 border-slate-400 dynamic-border">
+            <h2 class="text-3xl font-black text-center mb-8">Elige tu Destino</h2>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <button onclick="selectTheme('Animales Asombrosos')" class="theme-opt p-5 rounded-2xl border-2 hover:bg-slate-50 text-left">🦁 <b>Animales</b></button>
+                <button onclick="selectTheme('Fenómenos Naturales')" class="theme-opt p-5 rounded-2xl border-2 hover:bg-slate-50 text-left">🌪️ <b>Fenómenos</b></button>
+                <button onclick="selectTheme('Grandes Inventos')" class="theme-opt p-5 rounded-2xl border-2 hover:bg-slate-50 text-left">💡 <b>Inventos</b></button>
+                <button onclick="selectTheme('Viaje al Espacio')" class="theme-opt p-5 rounded-2xl border-2 hover:bg-slate-50 text-left">🪐 <b>Espacio</b></button>
+            </div>
+            <div class="text-right"><button onclick="navTo('proceso')" class="next-btn bg-blue-600">Ver Ruta <i data-lucide="footprints"></i></button></div>
+        </section>
+
+        <section id="proceso" class="section-card bg-white p-8 rounded-3xl shadow-xl border-t-8 border-slate-400 dynamic-border">
+            <h2 class="text-3xl font-black mb-6">La Ruta</h2>
+            <div class="space-y-4 mb-8">
+                <div onclick="toggleStep(1)" id="step-1" class="step-card border-2 p-4 rounded-xl flex gap-4 cursor-pointer">
+                    <div class="bg-slate-100 w-10 h-10 rounded-full flex items-center justify-center font-bold">1</div>
+                    <div><b>Elección</b><p class="text-sm">Elige tema.</p></div>
+                    <div class="step-check ml-auto w-8 h-8 rounded-full border-2"><div class="check-wrapper flex items-center justify-center h-full"><i data-lucide="check" class="w-4 text-white"></i></div></div>
+                </div>
+                 <div onclick="toggleStep(2)" id="step-2" class="step-card border-2 p-4 rounded-xl flex gap-4 cursor-pointer">
+                    <div class="bg-slate-100 w-10 h-10 rounded-full flex items-center justify-center font-bold">2</div>
+                    <div><b>Investigación</b><p class="text-sm">Lee enlaces.</p></div>
+                    <div class="step-check ml-auto w-8 h-8 rounded-full border-2"><div class="check-wrapper flex items-center justify-center h-full"><i data-lucide="check" class="w-4 text-white"></i></div></div>
+                </div>
+                 <div onclick="toggleStep(3)" id="step-3" class="step-card border-2 p-4 rounded-xl flex gap-4 cursor-pointer">
+                    <div class="bg-slate-100 w-10 h-10 rounded-full flex items-center justify-center font-bold">3</div>
+                    <div><b>Apuntes</b><p class="text-sm">Toma notas.</p></div>
+                    <div class="step-check ml-auto w-8 h-8 rounded-full border-2"><div class="check-wrapper flex items-center justify-center h-full"><i data-lucide="check" class="w-4 text-white"></i></div></div>
+                </div>
+                 <div onclick="toggleStep(4)" id="step-4" class="step-card border-2 p-4 rounded-xl flex gap-4 cursor-pointer">
+                    <div class="bg-slate-100 w-10 h-10 rounded-full flex items-center justify-center font-bold">4</div>
+                    <div><b>Pasaporte</b><p class="text-sm">Complétalo.</p></div>
+                    <div class="step-check ml-auto w-8 h-8 rounded-full border-2"><div class="check-wrapper flex items-center justify-center h-full"><i data-lucide="check" class="w-4 text-white"></i></div></div>
+                </div>
+            </div>
+            <div class="text-right"><button onclick="navTo('recursos')" class="next-btn bg-blue-600">Biblioteca <i data-lucide="library"></i></button></div>
+        </section>
+
+        <section id="recursos" class="section-card bg-white p-8 rounded-3xl shadow-xl border-t-8 border-slate-400 dynamic-border">
+            <h2 class="text-3xl font-black mb-6 flex items-center gap-2">
+                <i data-lucide="library" class="text-blue-600"></i> Biblioteca Digital
+            </h2>
+            <div id="no-theme-message" class="text-center py-10 border-2 dashed rounded-xl">
+                <p class="text-slate-500 font-bold">Primero debes elegir una misión.</p>
+                <button onclick="navTo('tarea')" class="text-blue-500 underline mt-2">Ir a Misiones</button>
+            </div>
+            
+            <div id="resources-grid" class="hidden space-y-8">
+                <div class="resource-card w-full" data-theme="Animales Asombrosos">
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200 mb-4">
+                        <h3 class="font-black text-green-700 text-lg flex items-center gap-2"><i data-lucide="book-open"></i> Para Leer</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://kids.nationalgeographic.com/animals" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Nat Geo Kids:</b> Enciclopedia de animales.</a>
+                            <a href="https://www.mundoprimaria.com/ciencia-para-ninos/animales" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Mundo Primaria:</b> Clasificación y curiosidades.</a>
+                            <a href="https://www.expertoanimal.com/curiosidades" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Experto Animal:</b> Datos sorprendentes.</a>
+                        </div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <h3 class="font-black text-green-700 text-lg flex items-center gap-2"><i data-lucide="youtube"></i> Para Ver</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://www.youtube.com/user/HappyLearningEspanol" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Happy Learning:</b> Videos educativos.</a>
+                            <a href="https://www.youtube.com/c/SmileandLearnEspañol" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Smile and Learn:</b> Biología para niños.</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="resource-card w-full" data-theme="Fenómenos Naturales">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 mb-4">
+                        <h3 class="font-black text-blue-700 text-lg flex items-center gap-2"><i data-lucide="book-open"></i> Para Leer</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://spaceplace.nasa.gov/sp/menu/earth/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>NASA Space Place:</b> El planeta Tierra.</a>
+                            <a href="https://www.ign.es/web/ign/portal/recursos-educativos" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>IGN Educa:</b> Volcanes y terremotos.</a>
+                            <a href="https://www.ecologiaverde.com/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Ecología Verde:</b> Desastres naturales explicados.</a>
+                        </div>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
+                        <h3 class="font-black text-blue-700 text-lg flex items-center gap-2"><i data-lucide="youtube"></i> Para Ver</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://www.youtube.com/watch?v=2J7h1qD3b_A" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>El ciclo del agua:</b> Video explicativo.</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="resource-card w-full" data-theme="Grandes Inventos">
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200 mb-4">
+                        <h3 class="font-black text-red-700 text-lg flex items-center gap-2"><i data-lucide="book-open"></i> Para Leer</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://curiosfera-historia.com/inventos/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>CurioSfera:</b> Historia de los inventos.</a>
+                            <a href="https://www.mundoprimaria.com/lecturas-para-ninos-primaria/inventos" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Mundo Primaria:</b> Inventores famosos.</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="resource-card w-full" data-theme="Viaje al Espacio">
+                    <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200 mb-4">
+                        <h3 class="font-black text-indigo-700 text-lg flex items-center gap-2"><i data-lucide="book-open"></i> Para Leer</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://www.esa.int/kids/es/home" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>ESA Kids:</b> Agencia Espacial Europea.</a>
+                            <a href="https://spaceplace.nasa.gov/sp/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>NASA Space Place:</b> Juegos y artículos.</a>
+                            <a href="https://nineplanets.org/kids/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>9 Planetas:</b> El sistema solar.</a>
+                        </div>
+                    </div>
+                    <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200">
+                        <h3 class="font-black text-indigo-700 text-lg flex items-center gap-2"><i data-lucide="mouse-pointer-2"></i> Interactivos</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <a href="https://www.solarsystemscope.com/" target="_blank" class="block bg-white p-3 rounded-lg border hover:shadow-md transition text-sm text-slate-700"><b>Solar System Scope:</b> Simulador 3D.</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+             <div class="text-right"><button onclick="navTo('evaluacion')" class="next-btn bg-blue-600">Revisar <i data-lucide="clipboard-check"></i></button></div>
+        </section>
+
+        <section id="evaluacion" class="section-card bg-white p-8 rounded-3xl shadow-xl border-t-8 border-slate-400 dynamic-border">
+            <h2 class="text-3xl font-black mb-6">Autoevaluación</h2>
+            <table class="w-full mb-8">
+                <tbody id="rubric-body">
+                    <tr onclick="toggleRubric(this, 0)" class="rubric-row cursor-pointer border-b" data-points="5"><td class="p-3"><div class="rubric-box w-6 h-6 border rounded"></div></td><td>Datos completos</td><td class="points-display">5 pts</td></tr>
+                    <tr onclick="toggleRubric(this, 1)" class="rubric-row cursor-pointer border-b" data-points="5"><td class="p-3"><div class="rubric-box w-6 h-6 border rounded"></div></td><td>5 Datos curiosos</td><td class="points-display">5 pts</td></tr>
+                    <tr onclick="toggleRubric(this, 2)" class="rubric-row cursor-pointer border-b" data-points="5"><td class="p-3"><div class="rubric-box w-6 h-6 border rounded"></div></td><td>Conclusión clara</td><td class="points-display">5 pts</td></tr>
+                    <tr onclick="toggleRubric(this, 3)" class="rubric-row cursor-pointer" data-points="5"><td class="p-3"><div class="rubric-box w-6 h-6 border rounded"></div></td><td>Imagen añadida</td><td class="points-display">5 pts</td></tr>
+                </tbody>
+                <tfoot><tr><td colspan="2" class="text-right font-bold p-4">TOTAL:</td><td class="font-black text-xl"><span id="total-score">0</span>/20</td></tr></tfoot>
+            </table>
+            <div class="text-right"><button onclick="navTo('pasaporte')" class="next-btn bg-blue-600">PASAPORTE <i data-lucide="award"></i></button></div>
+        </section>
+
+        <section id="pasaporte" class="section-card">
+            <div class="flex flex-col items-center justify-center mb-8 text-center no-print">
+                 <div class="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-4 py-1 rounded-full text-xs font-black uppercase mb-3"><i data-lucide="edit-3" class="w-3 h-3"></i> Documento Oficial</div>
+                 <h2 class="text-3xl font-black text-white text-outline mb-2">Tu Pasaporte Final</h2>
+                 
+                 <div class="flex gap-4 mt-4">
+                     <button onclick="openModal()" class="px-4 py-2 rounded-xl bg-white/10 text-white border-2 border-white/50 hover:bg-white/20 font-bold text-sm">Borrar</button>
+                     <button onclick="window.print()" class="px-6 py-3 rounded-full bg-white text-slate-900 font-black shadow-lg hover:scale-105 transition flex gap-2"><i data-lucide="printer" class="w-5"></i> IMPRIMIR</button>
+                     <button onclick="downloadPDF()" class="px-6 py-3 rounded-full bg-blue-600 text-white font-bold shadow-lg hover:scale-105 transition flex gap-2"><i data-lucide="download" class="w-5"></i> PDF</button>
+                 </div>
+            </div>
+
+            <div id="passport-visual-editor" class="passport-container mx-auto">
+                <div class="passport-watermark">CONFIDENCIAL</div>
+                <div class="passport-header">
+                    <div class="flex items-center gap-4">
+                        <i data-lucide="globe" class="w-10 h-10 text-white/80"></i>
+                        <div>
+                            <h2 class="text-2xl font-black uppercase tracking-[0.2em] leading-none">Pasaporte</h2>
+                            <p class="text-[10px] uppercase tracking-wider opacity-70 mt-1">Agencia de Investigación Escolar</p>
+                        </div>
+                    </div>
+                    <div id="passport-grade-display" class="bg-white/10 px-3 py-1 rounded border border-white/20 backdrop-blur-sm text-xs font-bold tracking-widest">CLASE 3º</div>
+                </div>
+
+                <div class="passport-body-content p-8 grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-8 relative z-10">
+                    
+                    <div class="flex flex-col gap-6 border-b md:border-b-0 md:border-r border-dashed border-slate-300 pb-6 md:pb-0 md:pr-6">
+                        <div class="flex justify-center">
+                            <label for="input-file" class="photo-upload-zone w-40 shadow-inner group" id="photo-preview">
+                                <div class="absolute inset-0 flex flex-col items-center justify-center p-4 z-10 text-center" id="photo-instructions">
+                                    <i data-lucide="camera" class="w-8 h-8 mb-2 text-slate-400"></i>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Subir Foto</span>
+                                </div>
+                                <input type="file" id="input-file" class="hidden" accept="image/*" onchange="previewImage(event)">
+                            </label>
+                        </div>
+                        <div class="space-y-4">
+                            <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Nombre:</label><input type="text" class="passport-input font-bold" placeholder="Tu nombre..." id="passport-name" oninput="saveData(this.value)"></div>
+                            <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Tema:</label><input type="text" class="passport-input font-bold text-blue-700 uppercase" placeholder="..." id="passport-theme" readonly></div>
+                            <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Fecha:</label><input type="text" class="passport-input" id="passport-date" readonly></div>
+                        </div>
+                        <div class="mt-auto pt-4 flex justify-center relative">
+                            <div id="stamp-container" class="opacity-30 grayscale transition-all duration-700 relative">
+                                <div class="w-28 h-28 border-4 border-double border-red-500 rounded-full flex flex-col items-center justify-center transform -rotate-12 text-red-500 bg-white/50 backdrop-blur-sm">
+                                    <span class="text-[9px] font-bold uppercase tracking-wider">Nivel</span>
+                                    <span class="text-3xl font-black leading-none my-1" id="display-score">0</span>
+                                    <div id="badge-display" class="bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-full uppercase font-bold mt-1">Novato</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="font-black text-slate-800 text-xs uppercase tracking-wider mb-2 flex items-center gap-2"><i data-lucide="file-text" class="w-4 text-blue-500"></i> Informe</h3>
+                            <div class="bg-white/50 p-1 rounded-lg"><textarea class="passport-input w-full resize-none h-24 bg-transparent leading-relaxed text-sm" placeholder="Describe tu tema..." id="text-def" oninput="saveData()"></textarea></div>
+                        </div>
+                        <div>
+                            <h3 class="font-black text-slate-800 text-xs uppercase tracking-wider mb-2 flex items-center gap-2"><i data-lucide="sparkles" class="w-4 text-yellow-500"></i> Datos Curiosos</h3>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex gap-2 items-center"><span class="font-bold text-slate-400 font-mono">01</span><input type="text" class="passport-input h-6" id="data-1" oninput="saveData()"></div>
+                                <div class="flex gap-2 items-center"><span class="font-bold text-slate-400 font-mono">02</span><input type="text" class="passport-input h-6" id="data-2" oninput="saveData()"></div>
+                                <div class="flex gap-2 items-center"><span class="font-bold text-slate-400 font-mono">03</span><input type="text" class="passport-input h-6" id="data-3" oninput="saveData()"></div>
+                                <div class="flex gap-2 items-center"><span class="font-bold text-slate-400 font-mono">04</span><input type="text" class="passport-input h-6" id="data-4" oninput="saveData()"></div>
+                                <div class="flex gap-2 items-center"><span class="font-bold text-slate-400 font-mono">05</span><input type="text" class="passport-input h-6" id="data-5" oninput="saveData()"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="font-black text-slate-800 text-xs uppercase tracking-wider mb-2 flex items-center gap-2"><i data-lucide="feather" class="w-4 text-purple-500"></i> Conclusión</h3>
+                             <div class="bg-white/50 p-1 rounded-lg"><textarea class="passport-input w-full resize-none h-20 bg-transparent leading-relaxed text-sm italic text-slate-600" placeholder="Lo que aprendí..." id="text-conc" oninput="saveData()"></textarea></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="h-20"></div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast-notification">
+        <div class="bg-green-100 p-1 rounded-full text-green-600"><i data-lucide="save" class="w-4"></i></div>
+        <div><h4 class="font-bold text-sm">Guardado</h4></div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const STORAGE_KEY = 'webquest_data_v31'; 
+        let rubricState = [false, false, false, false]; let stepsState = [false, false, false, false]; 
+        let currentGrade = '3º'; let currentTheme = 'ocean'; 
+
+        const themes = {
+            ocean: { bg: 'from-blue-600 via-blue-800 to-indigo-900', bodyBg: 'bg-slate-900', btn: 'bg-gradient-to-r from-blue-600 to-indigo-700', border: 'border-blue-500' },
+            jungle: { bg: 'from-emerald-700 via-green-800 to-teal-900', bodyBg: 'bg-green-950', btn: 'bg-gradient-to-r from-emerald-600 to-green-800', border: 'border-emerald-600' },
+            space: { bg: 'from-indigo-800 via-purple-900 to-slate-900', bodyBg: 'bg-slate-950', btn: 'bg-gradient-to-r from-indigo-600 to-purple-800', border: 'border-purple-600' },
+            volcano: { bg: 'from-red-700 via-red-800 to-rose-900', bodyBg: 'bg-stone-900', btn: 'bg-gradient-to-r from-red-600 to-rose-800', border: 'border-red-600' }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('passport-date').value = new Date().toLocaleDateString();
+            loadData();
+        });
+
+        // =================================================================
+        // === FUNCIÓN PDF: VERTICAL (PORTRAIT) Y ESCALADO AL 55% ===
+        // =================================================================
+        function downloadPDF() {
+            const element = document.getElementById('passport-visual-editor');
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            
+            // 1. Activar CSS especial para impresión (que incluye el scale(0.55))
+            document.body.classList.add('generating-pdf');
+            
+            btn.innerHTML = '⏳ Generando...';
+            
+            const opt = {
+                // Sin márgenes JS para que el CSS flexbox se encargue del centrado
+                margin:       0, 
+                filename:     `Pasaporte_${currentGrade}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { 
+                    scale: 2, 
+                    useCORS: true, 
+                    scrollY: 0,
+                    windowWidth: 1200 
+                },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            
+            setTimeout(() => {
+                html2pdf().set(opt).from(element).save().then(() => {
+                    document.body.classList.remove('generating-pdf'); 
+                    btn.innerHTML = originalText;
+                    lucide.createIcons();
+                }).catch(err => {
+                    document.body.classList.remove('generating-pdf');
+                    console.error(err);
+                    alert("Error al generar PDF");
+                    btn.innerHTML = originalText;
+                });
+            }, 600);
+        }
+
+        // Lógica General
+        function navTo(id) {
+            document.querySelectorAll('.section-card').forEach(e => e.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(e => e.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            const btn = document.getElementById('btn-'+id); if(btn) btn.classList.add('active');
+            window.scrollTo({top: 0, behavior: 'smooth'});
+            if(id === 'pasaporte') confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
+        }
+
+        function setAppTheme(name) {
+            currentTheme = name; const t = themes[name];
+            const header = document.getElementById('main-header');
+            header.className = `text-white p-4 shadow-xl relative z-20 transition-all duration-500 bg-gradient-to-r ${t.bg}`;
+            document.body.className = `text-slate-800 min-h-screen flex flex-col font-sans transition-colors duration-500 ${t.bodyBg}`;
+            document.querySelectorAll('.next-btn').forEach(b => b.className = `next-btn ${t.btn}`);
+            document.querySelectorAll('.dynamic-border').forEach(b => {
+                 b.classList.remove('border-slate-400', 'border-blue-500', 'border-emerald-600', 'border-purple-600', 'border-red-600');
+                 b.classList.add(t.border);
+            });
+            saveData();
+        }
+
+        function updateGrade(g) { currentGrade = g; document.getElementById('header-grade-display').innerText = g; document.getElementById('passport-grade-display').innerText = "CLASE "+g; saveData(); }
+        
+        function selectTheme(t) {
+            document.getElementById('passport-theme').value = t;
+            document.querySelectorAll('.resource-card').forEach(c => c.style.display = (c.getAttribute('data-theme') === t) ? 'block' : 'none');
+            document.getElementById('resources-grid').classList.remove('hidden');
+            document.getElementById('no-theme-message').classList.add('hidden');
+            document.querySelectorAll('.theme-opt').forEach(b => b.classList.remove('bg-slate-100', 'border-blue-500'));
+            event.currentTarget.classList.add('bg-slate-100', 'border-blue-500');
+            saveData();
+        }
+
+        function toggleStep(n) { stepsState[n-1] = !stepsState[n-1]; const el = document.getElementById('step-'+n); el.classList.toggle('bg-slate-50'); el.querySelector('.step-check').classList.toggle('bg-blue-600'); saveData(); }
+        
+        function toggleRubric(row, i) { 
+            rubricState[i] = !rubricState[i]; 
+            row.classList.toggle('bg-slate-50'); 
+            row.querySelector('.rubric-box').classList.toggle('bg-blue-600');
+            let total = 0; rubricState.forEach((s, idx) => { if(s) total += 5; });
+            document.getElementById('total-score').innerText = total;
+            document.getElementById('display-score').innerText = total;
+            const stamp = document.getElementById('stamp-container');
+            const badge = document.getElementById('badge-display');
+            if(total >= 15) { stamp.classList.remove('grayscale', 'opacity-30'); badge.innerText = "EXPERTO"; } 
+            else { stamp.classList.add('grayscale', 'opacity-30'); badge.innerText = "NOVATO"; }
+            saveData();
+        }
+
+        function previewImage(e) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                document.getElementById('photo-preview').style.backgroundImage = `url('${evt.target.result}')`;
+                document.getElementById('photo-preview').style.backgroundSize = 'cover';
+                document.getElementById('photo-instructions').style.opacity = '0';
+                try { localStorage.setItem(STORAGE_KEY+'_img', evt.target.result); } catch(e){}
+            };
+            if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+        }
+
+        function saveData() {
+            const data = {
+                name: document.getElementById('passport-name').value,
+                theme: document.getElementById('passport-theme').value,
+                def: document.getElementById('text-def').value,
+                conc: document.getElementById('text-conc').value,
+                d1: document.getElementById('data-1').value, d2: document.getElementById('data-2').value, d3: document.getElementById('data-3').value, d4: document.getElementById('data-4').value, d5: document.getElementById('data-5').value,
+                grade: currentGrade, appTheme: currentTheme, steps: stepsState, rubric: rubricState
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadData() {
+            // --- CAMBIO: FORZAR SIEMPRE OCEANO AL INICIO ---
+            setAppTheme('ocean'); 
+            // -----------------------------------------------
+
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if(saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('passport-name').value = data.name || '';
+                document.getElementById('intro-name').value = data.name || '';
+                if(data.theme) selectTheme(data.theme);
+                // if(data.appTheme) setAppTheme(data.appTheme); else setAppTheme('ocean'); // <-- LÍNEA COMENTADA
+                if(data.grade) updateGrade(data.grade);
+                // Restaurar inputs simples
+                document.getElementById('text-def').value = data.def || '';
+                document.getElementById('text-conc').value = data.conc || '';
+                for(let i=1;i<=5;i++) if(data['d'+i]) document.getElementById('data-'+i).value = data['d'+i];
+            } 
+            // else { setAppTheme('ocean'); } // <-- REDUNDANTE AHORA
+            
+            const img = localStorage.getItem(STORAGE_KEY+'_img');
+            if(img) {
+                 document.getElementById('photo-preview').style.backgroundImage = `url('${img}')`;
+                 document.getElementById('photo-preview').style.backgroundSize = 'cover';
+                 document.getElementById('photo-instructions').style.opacity = '0';
+            }
+        }
+
+        function openModal() { document.getElementById('reset-modal').classList.add('open'); }
+        function closeModal() { document.getElementById('reset-modal').classList.remove('open'); }
+        function confirmReset() { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY+'_img'); location.reload(); }
+        function syncName(v) { document.getElementById('passport-name').value = v; saveData(); }
+    </script>
+</body>
+</html>
